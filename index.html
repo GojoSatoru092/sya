@@ -1,0 +1,1747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>For Sya A Little Place Made For You</title>
+<meta name="description" content="A quiet, cozy digital scrapbook made for Sya.">
+<meta name="robots" content="noindex">
+
+<style>
+/* ============================================================
+   1. DESIGN TOKENS
+   ============================================================ */
+:root{
+  --bg:#08131F;
+  --bg-secondary:#10243A;
+  --accent-blue:#4F9DFF;
+  --accent-purple:#7D6BFF;
+  --text-main:#F5F7FA;
+  --text-soft:#9BB0C9;
+
+  --glass-bg: rgba(16,36,58,0.45);
+  --glass-border: rgba(255,255,255,0.09);
+  --glass-highlight: rgba(255,255,255,0.06);
+
+  --radius-lg: 24px;
+  --radius-md: 18px;
+  --radius-sm: 12px;
+
+  --shadow-soft: 0 20px 60px rgba(0,0,0,0.45);
+  --shadow-glow-blue: 0 0 40px rgba(79,157,255,0.25);
+  --shadow-glow-purple: 0 0 40px rgba(125,107,255,0.25);
+
+  --font-display: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif;
+  --font-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;
+
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 0.25s;
+  --dur-med: 0.6s;
+  --dur-slow: 1.1s;
+}
+
+/* ============================================================
+   2. RESET & BASE
+   ============================================================ */
+*, *::before, *::after{ box-sizing: border-box; }
+html, body{
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text-main);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+h1,h2,h3,p,ul,figure{ margin: 0; }
+button{ font-family: inherit; }
+ul{ list-style: none; padding: 0; }
+a{ color: inherit; }
+
+@media (prefers-reduced-motion: reduce){
+  *, *::before, *::after{
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+:focus-visible{
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* subtle night gradient wash behind everything */
+body{
+  background:
+    radial-gradient(ellipse 80% 60% at 15% 10%, rgba(125,107,255,0.14), transparent 60%),
+    radial-gradient(ellipse 70% 50% at 90% 85%, rgba(79,157,255,0.14), transparent 60%),
+    var(--bg);
+}
+
+/* ============================================================
+   3. BACKGROUND LAYERS (stars / particles canvas)
+   ============================================================ */
+#bg-canvas{
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.grain-overlay{
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.035;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ============================================================
+   4. LOADING SCREEN
+   ============================================================ */
+#loading-screen{
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  background: var(--bg);
+  transition: opacity var(--dur-slow) var(--ease-soft), visibility var(--dur-slow) var(--ease-soft);
+}
+#loading-screen.hidden{
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.loader-star{
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff, var(--accent-blue) 60%, transparent 70%);
+  box-shadow: 0 0 20px var(--accent-blue);
+  animation: pulse-star 1.4s ease-in-out infinite;
+}
+@keyframes pulse-star{
+  0%, 100%{ transform: scale(0.8); opacity: 0.6; }
+  50%{ transform: scale(1.2); opacity: 1; }
+}
+.loader-bar-track{
+  width: min(220px, 60vw);
+  height: 3px;
+  border-radius: 3px;
+  background: rgba(255,255,255,0.08);
+  overflow: hidden;
+}
+.loader-bar-fill{
+  height: 100%;
+  width: 0%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--accent-purple), var(--accent-blue));
+  transition: width 0.3s var(--ease-soft);
+}
+.loader-label{
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  color: var(--text-soft);
+  text-transform: uppercase;
+}
+
+/* ============================================================
+   5. LANDING / INTRO SEQUENCE
+   ============================================================ */
+#intro-screen{
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  transition: opacity var(--dur-slow) var(--ease-soft), visibility var(--dur-slow) var(--ease-soft), filter var(--dur-slow) var(--ease-soft);
+}
+#intro-screen.hidden{
+  opacity: 0;
+  visibility: hidden;
+  filter: blur(12px);
+  pointer-events: none;
+}
+.intro-inner{
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  max-width: 640px;
+}
+#typewriter-line1{
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 5vw, 3rem);
+  font-weight: 600;
+  min-height: 1.3em;
+}
+#typewriter-line2{
+  font-size: clamp(1rem, 2.4vw, 1.25rem);
+  color: var(--text-soft);
+  min-height: 1.3em;
+}
+.typewriter-caret{
+  display: inline-block;
+  width: 2px;
+  margin-left: 2px;
+  background: var(--accent-blue);
+  animation: blink-caret 0.9s step-end infinite;
+}
+@keyframes blink-caret{ 50%{ opacity: 0; } }
+
+.btn-start{
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity var(--dur-med) var(--ease-soft), transform var(--dur-med) var(--ease-soft), box-shadow var(--dur-fast) ease;
+  pointer-events: none;
+}
+.btn-start.visible{
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+/* ============================================================
+   6. SHARED GLASS / BUTTON COMPONENTS
+   ============================================================ */
+.glass-panel{
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: var(--shadow-soft), inset 0 1px 0 var(--glass-highlight);
+}
+
+.btn{
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  border: 1px solid var(--glass-border);
+  background: linear-gradient(160deg, rgba(79,157,255,0.16), rgba(125,107,255,0.16));
+  color: var(--text-main);
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  padding: 14px 30px;
+  border-radius: 999px;
+  transition: transform var(--dur-fast) var(--ease-soft), box-shadow var(--dur-fast) var(--ease-soft), background var(--dur-fast) ease;
+}
+.btn:hover{
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-glow-blue);
+}
+.btn:active{ transform: translateY(0) scale(0.97); }
+
+.btn-ghost{
+  background: rgba(255,255,255,0.04);
+}
+
+.ripple{
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.5);
+  transform: scale(0);
+  animation: ripple-anim 0.6s ease-out;
+  pointer-events: none;
+}
+@keyframes ripple-anim{
+  to{ transform: scale(3); opacity: 0; }
+}
+
+/* ============================================================
+   7. APP SHELL / SLIDE DECK
+   ============================================================ */
+#app{
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  opacity: 0;
+  transition: opacity var(--dur-slow) var(--ease-soft);
+}
+#app.visible{ opacity: 1; }
+
+#slide-track{
+  display: flex;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.85s var(--ease-soft);
+  will-change: transform;
+}
+
+.slide{
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 90px 24px 130px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,0.15) transparent;
+}
+.slide::-webkit-scrollbar{ width: 6px; }
+.slide::-webkit-scrollbar-thumb{ background: rgba(255,255,255,0.12); border-radius: 4px; }
+
+.slide-inner{
+  max-width: 880px;
+  width: 100%;
+  margin: auto;
+  text-align: center;
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.7s var(--ease-soft), transform 0.7s var(--ease-soft);
+}
+.slide.active .slide-inner{
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.eyebrow{
+  display: inline-block;
+  font-size: 0.72rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--accent-blue);
+  margin-bottom: 14px;
+}
+.slide-title{
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 5.2vw, 3.4rem);
+  font-weight: 600;
+  line-height: 1.15;
+  background: linear-gradient(160deg, #ffffff, var(--text-soft));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.slide-subtitle{
+  margin-top: 16px;
+  font-size: clamp(0.95rem, 2vw, 1.15rem);
+  color: var(--text-soft);
+  max-width: 560px;
+  margin-left: auto;
+  margin-right: auto;
+  line-height: 1.6;
+}
+
+/* ============================================================
+   8. NAVIGATION (dots + arrows + prev/next)
+   ============================================================ */
+.nav-arrow{
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 40;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+  backdrop-filter: blur(12px);
+  color: var(--text-main);
+  cursor: pointer;
+  transition: background var(--dur-fast) ease, transform var(--dur-fast) ease, opacity var(--dur-fast) ease;
+}
+.nav-arrow:hover{ background: rgba(79,157,255,0.22); transform: translateY(-50%) scale(1.06); }
+.nav-arrow:disabled{ opacity: 0.25; cursor: default; }
+#arrow-prev{ left: 18px; }
+#arrow-right, #arrow-next-desktop{ right: 18px; }
+
+.nav-bottom{
+  position: fixed;
+  bottom: 22px;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 0 16px;
+}
+.dots{
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-radius: 999px;
+}
+.dot{
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.25);
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  position: relative;
+  transition: transform var(--dur-fast) ease;
+}
+.dot::after{
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+.dot.active{
+  background: linear-gradient(140deg, var(--accent-blue), var(--accent-purple));
+  transform: scale(1.5);
+  box-shadow: 0 0 12px rgba(79,157,255,0.7);
+}
+.nav-text-btn{
+  font-size: 0.82rem;
+  padding: 10px 20px;
+}
+
+/* mobile: hide side arrows, rely on swipe + bottom bar */
+@media (max-width: 720px){
+  .nav-arrow{ display: none; }
+  .nav-bottom{ gap: 12px; bottom: 16px; }
+  .nav-text-btn{ padding: 9px 16px; font-size: 0.78rem; }
+}
+
+/* ============================================================
+   9. SLIDE 2 — ABOUT CARDS
+   ============================================================ */
+.card-grid{
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 18px;
+  margin-top: 40px;
+  text-align: left;
+}
+.info-card{
+  padding: 26px 22px;
+  border-radius: var(--radius-md);
+  transition: transform var(--dur-fast) var(--ease-soft), box-shadow var(--dur-fast) ease;
+  transform-style: preserve-3d;
+  opacity: 0;
+  transform: translateY(24px);
+}
+.slide.active .info-card{
+  animation: card-in 0.7s var(--ease-soft) forwards;
+}
+.info-card:nth-child(1){ animation-delay: 0.05s; }
+.info-card:nth-child(2){ animation-delay: 0.15s; }
+.info-card:nth-child(3){ animation-delay: 0.25s; }
+.info-card:nth-child(4){ animation-delay: 0.35s; }
+.info-card:hover{ box-shadow: var(--shadow-glow-blue); }
+@keyframes card-in{
+  to{ opacity: 1; transform: translateY(0); }
+}
+.info-card .card-icon{ font-size: 1.6rem; margin-bottom: 10px; display: block; }
+.info-card p{ color: var(--text-soft); line-height: 1.6; font-size: 0.95rem; }
+
+/* ============================================================
+   10. SLIDE 3 — APPRECIATION CARDS
+   ============================================================ */
+.appreciation-grid{
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-top: 40px;
+}
+.appreciation-card{
+  padding: 24px 20px;
+  border-radius: var(--radius-md);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  line-height: 1.5;
+  opacity: 0;
+  transform: translateY(20px) scale(0.98);
+}
+.slide.active .appreciation-card{
+  animation: card-in 0.65s var(--ease-soft) forwards;
+}
+.appreciation-card:nth-child(1){ animation-delay: 0.05s; }
+.appreciation-card:nth-child(2){ animation-delay: 0.15s; }
+.appreciation-card:nth-child(3){ animation-delay: 0.25s; }
+.appreciation-card:nth-child(4){ animation-delay: 0.35s; }
+.appreciation-card:nth-child(5){ animation-delay: 0.45s; }
+
+/* ============================================================
+   11. SLIDE 4 — TIMELINE
+   ============================================================ */
+.timeline{
+  margin-top: 44px;
+  position: relative;
+  text-align: left;
+  max-width: 620px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.timeline::before{
+  content: "";
+  position: absolute;
+  left: 9px;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  background: linear-gradient(var(--accent-purple), var(--accent-blue));
+  opacity: 0.4;
+}
+.timeline-item{
+  position: relative;
+  padding-left: 34px;
+  padding-bottom: 30px;
+  opacity: 0;
+  transform: translateX(-16px);
+}
+.slide.active .timeline-item{
+  animation: tl-in 0.7s var(--ease-soft) forwards;
+}
+.timeline-item:nth-child(1){ animation-delay: 0.1s; }
+.timeline-item:nth-child(2){ animation-delay: 0.28s; }
+.timeline-item:nth-child(3){ animation-delay: 0.46s; }
+.timeline-item:nth-child(4){ animation-delay: 0.64s; }
+@keyframes tl-in{
+  to{ opacity: 1; transform: translateX(0); }
+}
+.timeline-item::before{
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 2px solid var(--accent-blue);
+  box-shadow: 0 0 10px rgba(79,157,255,0.6);
+}
+.timeline-item p{ color: var(--text-soft); line-height: 1.6; }
+
+/* ============================================================
+   12. SLIDE 5 — OPEN WHEN CARDS + MODAL
+   ============================================================ */
+.open-when-grid{
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 18px;
+  margin-top: 40px;
+}
+.open-when-card{
+  padding: 34px 20px;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  transition: transform var(--dur-fast) var(--ease-soft), box-shadow var(--dur-fast) ease;
+}
+.open-when-card:hover{
+  transform: translateY(-6px);
+  box-shadow: var(--shadow-glow-purple);
+}
+.open-when-card .card-icon{
+  display: block;
+  font-size: 2rem;
+  margin-bottom: 12px;
+}
+
+.modal-overlay{
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(4,10,18,0.65);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--dur-med) var(--ease-soft), visibility var(--dur-med) var(--ease-soft);
+}
+.modal-overlay.visible{ opacity: 1; visibility: visible; }
+.modal-box{
+  max-width: 460px;
+  width: 100%;
+  padding: 40px 32px;
+  border-radius: var(--radius-lg);
+  text-align: center;
+  transform: scale(0.92) translateY(10px);
+  transition: transform var(--dur-med) var(--ease-soft);
+}
+.modal-overlay.visible .modal-box{ transform: scale(1) translateY(0); }
+.modal-box h3{
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  margin-bottom: 16px;
+}
+.modal-box p{
+  color: var(--text-soft);
+  line-height: 1.7;
+  font-size: 1rem;
+}
+.modal-close{
+  margin-top: 26px;
+}
+
+/* ============================================================
+   13. SLIDE 6 — NEED SOMETHING BUTTONS
+   ============================================================ */
+.need-grid{
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-top: 40px;
+}
+.need-btn{
+  padding: 28px 18px;
+  border-radius: var(--radius-md);
+  font-size: 1rem;
+  text-align: center;
+}
+.need-btn .card-icon{ font-size: 1.8rem; display: block; margin-bottom: 8px; }
+#need-output{
+  margin-top: 30px;
+  min-height: 60px;
+  padding: 20px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.5;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  color: var(--text-main);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity var(--dur-med) var(--ease-soft), transform var(--dur-med) var(--ease-soft);
+}
+#need-output.visible{ opacity: 1; transform: translateY(0); }
+
+/* ============================================================
+   14. SLIDE 7 — HIDDEN STARS
+   ============================================================ */
+.stars-field{
+  position: relative;
+  width: 100%;
+  max-width: 720px;
+  height: 340px;
+  margin: 40px auto 0;
+}
+.hidden-star{
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+}
+.hidden-star::before{
+  content: "✦";
+  display: block;
+  color: rgba(255,255,255,0.55);
+  font-size: 1rem;
+  text-align: center;
+  line-height: 22px;
+  transition: transform var(--dur-fast) ease, color var(--dur-fast) ease, text-shadow var(--dur-fast) ease;
+}
+.hidden-star:hover::before, .hidden-star:focus-visible::before{
+  color: #fff;
+  transform: scale(1.4);
+  text-shadow: 0 0 14px var(--accent-blue);
+}
+.hidden-star.found::before{
+  color: var(--accent-purple);
+  text-shadow: 0 0 10px var(--accent-purple);
+}
+#hidden-star-message{
+  margin-top: 24px;
+  min-height: 30px;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity var(--dur-med) ease, transform var(--dur-med) ease;
+}
+#hidden-star-message.visible{ opacity: 1; transform: translateY(0); }
+.stars-progress{
+  margin-top: 14px;
+  font-size: 0.78rem;
+  color: var(--text-soft);
+  letter-spacing: 0.05em;
+}
+
+/* ============================================================
+   15. SLIDE 8 — DIGITAL LETTER
+   ============================================================ */
+.letter-paper{
+  margin-top: 36px;
+  padding: 46px 40px;
+  text-align: left;
+  border-radius: var(--radius-lg);
+  max-height: 52vh;
+  overflow-y: auto;
+}
+.letter-paper p{
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 2vw, 1.2rem);
+  line-height: 1.9;
+  color: var(--text-main);
+  opacity: 0;
+}
+.letter-paper.reveal p{
+  animation: letter-in 1s var(--ease-soft) forwards;
+}
+.letter-paper p:nth-child(1){ animation-delay: 0.1s; }
+.letter-paper p:nth-child(2){ animation-delay: 0.6s; }
+.letter-paper p:nth-child(3){ animation-delay: 1.1s; }
+.letter-paper p:nth-child(4){ animation-delay: 1.6s; }
+.letter-paper p:nth-child(5){ animation-delay: 2.1s; }
+@keyframes letter-in{
+  from{ opacity: 0; transform: translateY(8px); }
+  to{ opacity: 1; transform: translateY(0); }
+}
+.letter-sign{
+  margin-top: 26px !important;
+  text-align: right;
+  color: var(--text-soft) !important;
+  font-style: italic;
+}
+
+/* ============================================================
+   16. SLIDE 9 — FINAL
+   ============================================================ */
+.final-title{
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 6vw, 3.8rem);
+  font-weight: 600;
+  background: linear-gradient(160deg, #fff, var(--accent-blue) 60%, var(--accent-purple));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  opacity: 0;
+  transform: translateY(16px);
+}
+.slide.active .final-title{
+  animation: card-in 0.9s var(--ease-soft) forwards;
+}
+.final-sub{
+  margin-top: 18px;
+  color: var(--text-soft);
+  font-size: 1.05rem;
+  opacity: 0;
+}
+.slide.active .final-sub{
+  animation: card-in 0.9s var(--ease-soft) forwards 0.2s;
+}
+#replay-btn{
+  margin-top: 40px;
+  opacity: 0;
+}
+.slide.active #replay-btn{
+  animation: card-in 0.9s var(--ease-soft) forwards 0.4s;
+}
+
+#confetti-layer{
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+}
+
+/* ============================================================
+   17. MUSIC PLAYER
+   ============================================================ */
+#music-player{
+  position: fixed;
+  bottom: 22px;
+  left: 22px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  max-width: min(320px, 60vw);
+}
+#music-player .music-title{
+  font-size: 0.78rem;
+  color: var(--text-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 110px;
+}
+.music-btn{
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255,255,255,0.06);
+  color: var(--text-main);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  font-size: 0.85rem;
+}
+.music-btn:hover{ background: rgba(79,157,255,0.25); }
+#volume-slider{
+  width: 60px;
+  accent-color: var(--accent-blue);
+}
+@media (max-width: 560px){
+  #music-player{ left: 12px; bottom: 12px; padding: 8px 12px; gap: 8px; }
+  #music-player .music-title, #volume-slider{ display: none; }
+}
+
+/* ============================================================
+   18. CUSTOM CURSOR (desktop only)
+   ============================================================ */
+.custom-cursor{
+  position: fixed;
+  top: 0; left: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,0.5);
+  pointer-events: none;
+  z-index: 999;
+  transform: translate(-50%, -50%);
+  transition: width 0.18s ease, height 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+  mix-blend-mode: difference;
+}
+.custom-cursor.hover{
+  width: 40px;
+  height: 40px;
+  background: rgba(255,255,255,0.2);
+}
+@media (hover: none), (pointer: coarse){
+  .custom-cursor{ display: none; }
+}
+
+/* ============================================================
+   19. PROGRESS INDICATOR (top)
+   ============================================================ */
+#slide-progress-track{
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 45;
+  background: rgba(255,255,255,0.06);
+}
+#slide-progress-fill{
+  height: 100%;
+  width: 11.11%;
+  background: linear-gradient(90deg, var(--accent-purple), var(--accent-blue));
+  transition: width 0.6s var(--ease-soft);
+}
+
+/* ============================================================
+   20. UTILITY / VISUALLY HIDDEN
+   ============================================================ */
+.visually-hidden{
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 480px){
+  .slide{ padding: 80px 18px 150px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Ambient star / particle canvas, sits behind everything -->
+<canvas id="bg-canvas" aria-hidden="true"></canvas>
+<div class="grain-overlay" aria-hidden="true"></div>
+<div class="custom-cursor" id="custom-cursor" aria-hidden="true"></div>
+
+<!-- ============================================================
+     LOADING SCREEN
+     ============================================================ -->
+<div id="loading-screen" role="status" aria-live="polite">
+  <div class="loader-star" aria-hidden="true"></div>
+  <div class="loader-bar-track"><div class="loader-bar-fill" id="loader-fill"></div></div>
+  <p class="loader-label">Getting things ready…</p>
+</div>
+
+<!-- ============================================================
+     INTRO / LANDING SEQUENCE
+     ============================================================ -->
+<div id="intro-screen">
+  <div class="intro-inner">
+    <h1 id="typewriter-line1" aria-live="polite"></h1>
+    <p id="typewriter-line2" aria-live="polite"></p>
+    <button class="btn btn-start" id="start-btn" type="button">Tap Start</button>
+  </div>
+</div>
+
+<!-- ============================================================
+     MAIN APP / SLIDE DECK
+     ============================================================ -->
+<div id="app">
+
+  <div id="slide-progress-track" aria-hidden="true"><div id="slide-progress-fill"></div></div>
+
+  <button class="nav-arrow" id="arrow-prev" type="button" aria-label="Previous slide">&#8249;</button>
+  <button class="nav-arrow" id="arrow-right" type="button" aria-label="Next slide">&#8250;</button>
+
+  <main id="slide-track">
+
+    <!-- SLIDE 1 — WELCOME -->
+    <section class="slide" data-title="Welcome" aria-label="Welcome">
+      <div class="slide-inner">
+        <span class="eyebrow">A little place for you</span>
+        <h2 class="slide-title">Welcome, Sya</h2>
+        <p class="slide-subtitle">This little place was made just for you.</p>
+      </div>
+    </section>
+
+    <!-- SLIDE 3 — THINGS I APPRECIATE -->
+    <section class="slide" data-title="Appreciation" aria-label="Things I appreciate about you">
+      <div class="slide-inner">
+        <span class="eyebrow">Just so you know</span>
+        <h2 class="slide-title">Things I Appreciate About You</h2>
+        <div class="appreciation-grid">
+          <div class="appreciation-card glass-panel">Thank you for trusting me.</div>
+          <div class="appreciation-card glass-panel">You always make conversations feel genuine.</div>
+          <div class="appreciation-card glass-panel">I admire your honesty.</div>
+          <div class="appreciation-card glass-panel">You've shown a lot of strength.</div>
+          <div class="appreciation-card glass-panel">I'm glad you felt comfortable sharing your story.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4 — MEMORY LANE -->
+    <section class="slide" data-title="Memory Lane" aria-label="Memory lane">
+      <div class="slide-inner">
+        <span class="eyebrow">Looking back</span>
+        <h2 class="slide-title">Memory Lane</h2>
+        <div class="timeline">
+          <div class="timeline-item"><p>You shared your first date story with me.</p></div>
+          <div class="timeline-item"><p>You thanked me for my prayers.</p></div>
+          <div class="timeline-item"><p>I hoped you recovered quickly from your flu.</p></div>
+          <div class="timeline-item"><p>We've had many meaningful conversations together.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 5 — OPEN WHEN -->
+    <section class="slide" data-title="Open When" aria-label="Open when">
+      <div class="slide-inner">
+        <span class="eyebrow">For whenever you need it</span>
+        <h2 class="slide-title">Open When…</h2>
+        <p class="slide-subtitle">Tap a card whenever the moment fits.</p>
+        <div class="open-when-grid">
+          <button class="open-when-card glass-panel" type="button" data-modal="sad">
+            <span class="card-icon" aria-hidden="true">🌧️</span>
+            Open when you're sad
+          </button>
+          <button class="open-when-card glass-panel" type="button" data-modal="stressed">
+            <span class="card-icon" aria-hidden="true">🌿</span>
+            Open when you're stressed
+          </button>
+          <button class="open-when-card glass-panel" type="button" data-modal="sleep">
+            <span class="card-icon" aria-hidden="true">🌙</span>
+            Open when you can't sleep
+          </button>
+          <button class="open-when-card glass-panel" type="button" data-modal="motivation">
+            <span class="card-icon" aria-hidden="true">🔥</span>
+            Open when you need motivation
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 6 — NEED SOMETHING -->
+    <section class="slide" data-title="Need Something" aria-label="Need something">
+      <div class="slide-inner">
+        <span class="eyebrow">On demand</span>
+        <h2 class="slide-title">Need Something?</h2>
+        <p class="slide-subtitle">Tap a button. Let it say what it needs to say.</p>
+        <div class="need-grid">
+          <button class="need-btn glass-panel" type="button" data-need="smile">
+            <span class="card-icon" aria-hidden="true">😊</span> Make Me Smile
+          </button>
+          <button class="need-btn glass-panel" type="button" data-need="motivate">
+            <span class="card-icon" aria-hidden="true">💪</span> Motivate Me
+          </button>
+          <button class="need-btn glass-panel" type="button" data-need="calm">
+            <span class="card-icon" aria-hidden="true">🌙</span> Calm Me Down
+          </button>
+          <button class="need-btn glass-panel" type="button" data-need="kind">
+            <span class="card-icon" aria-hidden="true">✨</span> Random Kind Words
+          </button>
+        </div>
+        <p id="need-output" class="glass-panel" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <!-- SLIDE 7 — HIDDEN STARS -->
+    <section class="slide" data-title="Hidden Stars" aria-label="Hidden stars">
+      <div class="slide-inner">
+        <span class="eyebrow">Look closely</span>
+        <h2 class="slide-title">Hidden Stars</h2>
+        <p class="slide-subtitle">Some of the stars are hiding something. Tap them to find out.</p>
+        <div class="stars-field" id="stars-field"></div>
+        <p id="hidden-star-message" aria-live="polite"></p>
+        <p class="stars-progress" id="stars-progress">0 of 25 found</p>
+      </div>
+    </section>
+
+    <!-- SLIDE 8 — DIGITAL LETTER -->
+    <section class="slide" data-title="A Letter" aria-label="A digital letter">
+      <div class="slide-inner">
+        <span class="eyebrow">Dear Sya</span>
+        <h2 class="slide-title">A Little Letter</h2>
+        <div class="letter-paper glass-panel" id="letter-paper">
+          <p>Thank you for trusting me with things that weren't always easy to say out loud.</p>
+          <p>Thank you for sharing your thoughts with me, even the quiet, unfinished ones.</p>
+          <p>Thank you for simply being yourself that's the version of you I appreciate most.</p>
+          <p>Whatever comes next, I'm always wishing you well, quietly, from wherever I am.</p>
+          <p class="letter-sign">— With care, always — Zaid</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 9 — FINAL -->
+    <section class="slide" data-title="Thank You" aria-label="Final message">
+      <div class="slide-inner">
+        <h2 class="final-title">Thank you for being you, Sya.</h2>
+        <p class="final-sub">I hope this little website can always make you smile.</p>
+        <button class="btn" id="replay-btn" type="button">Replay</button>
+      </div>
+    </section>
+
+  </main>
+
+  <div class="nav-bottom">
+    <button class="btn btn-ghost nav-text-btn" id="btn-prev" type="button">Previous</button>
+    <nav class="dots glass-panel" id="dots-nav" aria-label="Slide navigation"></nav>
+    <button class="btn btn-ghost nav-text-btn" id="btn-next" type="button">Next</button>
+  </div>
+
+  <!-- MUSIC PLAYER -->
+  <div id="music-player" class="glass-panel" role="region" aria-label="Music player">
+    <button class="music-btn" id="music-toggle" type="button" aria-label="Play music">▶</button>
+    <button class="music-btn" id="music-mute" type="button" aria-label="Mute music">🔊</button>
+    <span class="music-title" id="music-title">No track loaded</span>
+    <input type="range" id="volume-slider" min="0" max="100" value="60" aria-label="Volume">
+    <audio id="bg-audio" loop preload="none"></audio>
+  </div>
+
+</div>
+
+<!-- MODAL for "Open When" cards -->
+<div class="modal-overlay" id="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal-box glass-panel">
+    <h3 id="modal-title"></h3>
+    <p id="modal-body"></p>
+    <button class="btn modal-close" id="modal-close" type="button">Close</button>
+  </div>
+</div>
+
+<canvas id="confetti-layer" aria-hidden="true"></canvas>
+
+<script>
+/* ============================================================
+   CONFIG & STATE
+   ============================================================ */
+const STORAGE_KEYS = { SLIDE: 'sya_last_slide', VOLUME: 'sya_music_volume' };
+const TOTAL_SLIDES = document.querySelectorAll('.slide').length;
+let currentSlide = 0;
+let isAnimatingSlide = false;
+
+/* ============================================================
+   SECTION A — LOADING SCREEN
+   ============================================================ */
+function runLoadingSequence(onDone){
+  const fill = document.getElementById('loader-fill');
+  const screen = document.getElementById('loading-screen');
+  let progress = 0;
+  const interval = setInterval(() => {
+    progress += Math.random() * 18 + 8;
+    if (progress >= 100){
+      progress = 100;
+      fill.style.width = progress + '%';
+      clearInterval(interval);
+      setTimeout(() => {
+        screen.classList.add('hidden');
+        onDone();
+      }, 350);
+      return;
+    }
+    fill.style.width = progress + '%';
+  }, 180);
+}
+
+/* ============================================================
+   SECTION B — TYPEWRITER INTRO
+   ============================================================ */
+function typeText(el, text, speed){
+  return new Promise(resolve => {
+    let i = 0;
+    el.textContent = '';
+    const caret = document.createElement('span');
+    caret.className = 'typewriter-caret';
+    caret.textContent = '\u00A0';
+    function step(){
+      if (i <= text.length){
+        el.textContent = text.slice(0, i);
+        el.appendChild(caret);
+        i++;
+        setTimeout(step, speed);
+      } else {
+        caret.remove();
+        resolve();
+      }
+    }
+    step();
+  });
+}
+
+async function runIntroSequence(){
+  const line1 = document.getElementById('typewriter-line1');
+  const line2 = document.getElementById('typewriter-line2');
+  const startBtn = document.getElementById('start-btn');
+
+  await typeText(line1, 'Hey Sya \uD83D\uDC4B', 65);
+  await new Promise(r => setTimeout(r, 400));
+  await typeText(line2, "I'm glad you're here.", 45);
+  await new Promise(r => setTimeout(r, 300));
+  startBtn.classList.add('visible');
+}
+
+/* ============================================================
+   SECTION C — BACKGROUND STAR / PARTICLE CANVAS
+   ============================================================ */
+const bgCanvas = document.getElementById('bg-canvas');
+const bgCtx = bgCanvas.getContext('2d');
+let stars = [];
+let particles = [];
+let mouseX = 0, mouseY = 0;
+let targetParallaxX = 0, targetParallaxY = 0;
+
+function resizeCanvas(){
+  bgCanvas.width = window.innerWidth * devicePixelRatio;
+  bgCanvas.height = window.innerHeight * devicePixelRatio;
+  bgCanvas.style.width = window.innerWidth + 'px';
+  bgCanvas.style.height = window.innerHeight + 'px';
+  bgCtx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+}
+
+function initStarField(){
+  const count = window.innerWidth < 720 ? 70 : 140;
+  stars = Array.from({ length: count }, () => ({
+    x: Math.random() * window.innerWidth,
+    y: Math.random() * window.innerHeight,
+    r: Math.random() * 1.4 + 0.3,
+    baseAlpha: Math.random() * 0.5 + 0.3,
+    twinkleSpeed: Math.random() * 0.02 + 0.005,
+    phase: Math.random() * Math.PI * 2,
+    depth: Math.random() * 0.6 + 0.2
+  }));
+
+  const pCount = window.innerWidth < 720 ? 16 : 30;
+  particles = Array.from({ length: pCount }, () => ({
+    x: Math.random() * window.innerWidth,
+    y: Math.random() * window.innerHeight,
+    r: Math.random() * 2 + 1,
+    vy: -(Math.random() * 0.25 + 0.05),
+    vx: (Math.random() - 0.5) * 0.15,
+    alpha: Math.random() * 0.4 + 0.1,
+    hue: Math.random() > 0.5 ? '79,157,255' : '125,107,255'
+  }));
+}
+
+function drawFrame(time){
+  bgCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+  // twinkling stars with subtle mouse parallax
+  stars.forEach(s => {
+    const alpha = s.baseAlpha + Math.sin(time * s.twinkleSpeed + s.phase) * 0.3;
+    const px = s.x + targetParallaxX * s.depth * 18;
+    const py = s.y + targetParallaxY * s.depth * 18;
+    bgCtx.beginPath();
+    bgCtx.arc(px, py, s.r, 0, Math.PI * 2);
+    bgCtx.fillStyle = `rgba(255,255,255,${Math.max(0, Math.min(1, alpha))})`;
+    bgCtx.fill();
+  });
+
+  // floating glow particles
+  particles.forEach(p => {
+    p.y += p.vy;
+    p.x += p.vx;
+    if (p.y < -10){ p.y = window.innerHeight + 10; p.x = Math.random() * window.innerWidth; }
+    bgCtx.beginPath();
+    const grad = bgCtx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 4);
+    grad.addColorStop(0, `rgba(${p.hue},${p.alpha})`);
+    grad.addColorStop(1, `rgba(${p.hue},0)`);
+    bgCtx.fillStyle = grad;
+    bgCtx.arc(p.x, p.y, p.r * 4, 0, Math.PI * 2);
+    bgCtx.fill();
+  });
+
+  requestAnimationFrame(drawFrame);
+}
+
+function initBackgroundEffects(){
+  resizeCanvas();
+  initStarField();
+  requestAnimationFrame(drawFrame);
+  window.addEventListener('resize', () => { resizeCanvas(); initStarField(); });
+
+  window.addEventListener('mousemove', e => {
+    targetParallaxX = (e.clientX / window.innerWidth - 0.5) * 2;
+    targetParallaxY = (e.clientY / window.innerHeight - 0.5) * 2;
+    mouseX = e.clientX;
+    mouseY = e.clientY;
+  });
+}
+
+/* ============================================================
+   SECTION D — CUSTOM CURSOR
+   ============================================================ */
+function initCustomCursor(){
+  const cursor = document.getElementById('custom-cursor');
+  if (window.matchMedia('(hover: none), (pointer: coarse)').matches) return;
+  window.addEventListener('mousemove', e => {
+    cursor.style.left = e.clientX + 'px';
+    cursor.style.top = e.clientY + 'px';
+  });
+  document.addEventListener('mouseover', e => {
+    if (e.target.closest('button, a, .info-card, .appreciation-card, .open-when-card, .hidden-star')){
+      cursor.classList.add('hover');
+    }
+  });
+  document.addEventListener('mouseout', e => {
+    if (e.target.closest('button, a, .info-card, .appreciation-card, .open-when-card, .hidden-star')){
+      cursor.classList.remove('hover');
+    }
+  });
+}
+
+/* ============================================================
+   SECTION E — RIPPLE EFFECT ON BUTTONS
+   ============================================================ */
+function initRippleEffect(){
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    const rect = btn.getBoundingClientRect();
+    const ripple = document.createElement('span');
+    const size = Math.max(rect.width, rect.height);
+    ripple.className = 'ripple';
+    ripple.style.width = ripple.style.height = size + 'px';
+    ripple.style.left = (e.clientX - rect.left - size / 2) + 'px';
+    ripple.style.top = (e.clientY - rect.top - size / 2) + 'px';
+    btn.style.position = btn.style.position || 'relative';
+    btn.appendChild(ripple);
+    ripple.addEventListener('animationend', () => ripple.remove());
+  });
+}
+
+/* ============================================================
+   SECTION F — TILT EFFECT ON CARDS (desktop)
+   ============================================================ */
+function initTiltEffect(){
+  if (window.matchMedia('(hover: none), (pointer: coarse)').matches) return;
+  const selector = '.info-card, .appreciation-card, .open-when-card, .need-btn';
+  document.addEventListener('mousemove', e => {
+    const card = e.target.closest(selector);
+    if (!card) return;
+    const rect = card.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width - 0.5;
+    const py = (e.clientY - rect.top) / rect.height - 0.5;
+    card.style.transform = `translateY(-4px) rotateX(${py * -6}deg) rotateY(${px * 6}deg)`;
+  });
+  document.addEventListener('mouseleave', e => {
+    const card = e.target.closest && e.target.closest(selector);
+    if (card) card.style.transform = '';
+  }, true);
+  document.querySelectorAll(selector).forEach(card => {
+    card.addEventListener('mouseleave', () => { card.style.transform = ''; });
+  });
+}
+
+/* ============================================================
+   SECTION G — SLIDE NAVIGATION
+   ============================================================ */
+function buildDots(){
+  const nav = document.getElementById('dots-nav');
+  const slides = document.querySelectorAll('.slide');
+  slides.forEach((slide, i) => {
+    const dot = document.createElement('button');
+    dot.className = 'dot';
+    dot.type = 'button';
+    dot.setAttribute('aria-label', 'Go to slide ' + (i + 1) + ': ' + slide.dataset.title);
+    dot.addEventListener('click', () => goToSlide(i));
+    nav.appendChild(dot);
+  });
+}
+
+function updateNavState(){
+  document.querySelectorAll('.dot').forEach((dot, i) => {
+    dot.classList.toggle('active', i === currentSlide);
+  });
+  document.getElementById('arrow-prev').disabled = currentSlide === 0;
+  document.getElementById('arrow-right').disabled = currentSlide === TOTAL_SLIDES - 1;
+  document.getElementById('btn-prev').disabled = currentSlide === 0;
+  document.getElementById('btn-next').disabled = currentSlide === TOTAL_SLIDES - 1;
+  document.getElementById('slide-progress-fill').style.width = (((currentSlide + 1) / TOTAL_SLIDES) * 100) + '%';
+
+  document.querySelectorAll('.slide').forEach((slide, i) => {
+    slide.classList.toggle('active', i === currentSlide);
+  });
+
+  try { localStorage.setItem(STORAGE_KEYS.SLIDE, String(currentSlide)); } catch (e) {}
+
+  // letter reveal trigger
+  if (currentSlide === 6){
+    document.getElementById('letter-paper').classList.add('reveal');
+  }
+  // final slide confetti trigger
+  if (currentSlide === 7){
+    launchStarConfetti();
+  }
+}
+
+function goToSlide(index){
+  if (index < 0 || index > TOTAL_SLIDES - 1 || index === currentSlide) return;
+  currentSlide = index;
+  const track = document.getElementById('slide-track');
+  track.style.transform = `translateX(-${currentSlide * 100}%)`;
+  updateNavState();
+}
+
+function nextSlide(){ goToSlide(currentSlide + 1); }
+function prevSlide(){ goToSlide(currentSlide - 1); }
+
+function initNavigation(){
+  buildDots();
+  document.getElementById('arrow-prev').addEventListener('click', prevSlide);
+  document.getElementById('arrow-right').addEventListener('click', nextSlide);
+  document.getElementById('btn-prev').addEventListener('click', prevSlide);
+  document.getElementById('btn-next').addEventListener('click', nextSlide);
+
+  window.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') nextSlide();
+    if (e.key === 'ArrowLeft') prevSlide();
+  });
+
+  // swipe support
+  let touchStartX = 0;
+  let touchStartY = 0;
+  const track = document.getElementById('slide-track');
+  track.addEventListener('touchstart', e => {
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+  track.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)){
+      if (dx < 0) nextSlide(); else prevSlide();
+    }
+  }, { passive: true });
+
+  // restore last visited slide
+  let saved = 0;
+  try { saved = parseInt(localStorage.getItem(STORAGE_KEYS.SLIDE), 10) || 0; } catch (e) {}
+  if (saved > 0 && saved < TOTAL_SLIDES){
+    currentSlide = saved;
+    track.style.transition = 'none';
+    track.style.transform = `translateX(-${currentSlide * 100}%)`;
+    requestAnimationFrame(() => { track.style.transition = ''; });
+  }
+  updateNavState();
+}
+
+/* ============================================================
+   SECTION H — SLIDE 5: "OPEN WHEN" MODALS
+   ============================================================ */
+const OPEN_WHEN_CONTENT = {
+  sad: {
+    title: "Open when you're sad",
+    body: "It's okay to feel this way feelings don't need permission to show up. Whatever it is, it won't stay this heavy forever. Breathe, and be gentle with yourself today."
+  },
+  stressed: {
+    title: "Open when you're stressed",
+    body: "One thing at a time. You don't have to solve everything today. Take a slow breath, unclench your shoulders, and remember you've handled hard days before."
+  },
+  sleep: {
+    title: "Open when you can't sleep",
+    body: "Let your mind rest, even if it's noisy right now. You don't have to fix anything tonight. Close your eyes, breathe slow, and let tomorrow wait its turn."
+  },
+  motivation: {
+    title: "Open when you need motivation",
+    body: "You've come further than you probably give yourself credit for. Whatever you're building or working toward, keep going even a small step still counts as moving forward."
+  }
+};
+
+function initOpenWhenModals(){
+  const overlay = document.getElementById('modal-overlay');
+  const titleEl = document.getElementById('modal-title');
+  const bodyEl = document.getElementById('modal-body');
+  const closeBtn = document.getElementById('modal-close');
+  let lastFocused = null;
+
+  document.querySelectorAll('.open-when-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const key = card.dataset.modal;
+      const content = OPEN_WHEN_CONTENT[key];
+      titleEl.textContent = content.title;
+      bodyEl.textContent = content.body;
+      lastFocused = card;
+      overlay.classList.add('visible');
+      closeBtn.focus();
+    });
+  });
+
+  function closeModal(){
+    overlay.classList.remove('visible');
+    if (lastFocused) lastFocused.focus();
+  }
+  closeBtn.addEventListener('click', closeModal);
+  overlay.addEventListener('click', e => { if (e.target === overlay) closeModal(); });
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && overlay.classList.contains('visible')) closeModal();
+  });
+}
+
+/* ============================================================
+   SECTION I — SLIDE 6: "NEED SOMETHING" MESSAGE BANKS
+   ============================================================ */
+const MESSAGE_BANKS = {
+  smile: [
+    "You have a good kind of laugh the kind that makes other people smile too.",
+    "Somewhere out there, someone is genuinely glad you exist. That's me, by the way.",
+    "Imagine a tiny star just winked at you. That happened. Probably.",
+    "You're doing better than the voice in your head gives you credit for.",
+    "If bad days had a nemesis, it'd be your sense of humor.",
+    "Plot twist: today gets a little better because you decided to keep going.",
+    "Somewhere a cat is stretching lazily in the sun, thinking of absolutely nothing. Be that cat for a second.",
+    "You have impeccable taste in people to be friends with. Just saying."
+  ],
+  motivate: [
+    "You don't need to have it all figured out today. Just the next small step.",
+    "Every version of you that got through a hard day is still in there, rooting for this one.",
+    "Progress doesn't always look like progress while it's happening. Keep going.",
+    "You're allowed to be a work in progress and still be proud of how far you've come.",
+    "The fact that you're still trying says more about your character than any result could.",
+    "Small steps still count. You're not behind you're exactly where you need to be.",
+    "You've survived every hard day so far. That's a perfect record.",
+    "Whatever it is, you're more capable of it than you think."
+  ],
+  calm: [
+    "Breathe in for four counts, hold for four, breathe out for four. You're safe right now.",
+    "Nothing needs to be solved this exact second. This moment is allowed to just be quiet.",
+    "Picture the night sky, slow and unhurried. Let your thoughts move like that too.",
+    "You don't have to carry all of it at once. Set some of it down for tonight.",
+    "It's okay to just exist for a moment without needing to be productive about it.",
+    "Let your shoulders drop. Let your jaw unclench. You've done enough for today.",
+    "The world will still be there tomorrow. Right now, you're just allowed to rest.",
+    "Slow down. There's no rush here this is a place to just breathe."
+  ],
+  kind: [
+    "You are worth the same care you give to everyone else.",
+    "Your presence makes rooms (and conversations) better.",
+    "You don't have to earn rest. You're allowed to just take it.",
+    "You are allowed to take up space and be exactly as much as you are.",
+    "Being kind to yourself counts as strength, not weakness.",
+    "You've grown in ways you probably don't even notice day to day.",
+    "It's okay to not be okay sometimes that doesn't undo everything good about you.",
+    "You are someone's favorite person to talk to. Probably several someones."
+  ]
+};
+
+function initNeedSomething(){
+  const usedTracker = {};
+  const output = document.getElementById('need-output');
+
+  function pickMessage(key){
+    if (!usedTracker[key]) usedTracker[key] = [];
+    const bank = MESSAGE_BANKS[key];
+    let available = bank.filter((_, i) => !usedTracker[key].includes(i));
+    if (available.length === 0){
+      usedTracker[key] = [];
+      available = bank.slice();
+    }
+    const idx = Math.floor(Math.random() * available.length);
+    const originalIndex = bank.indexOf(available[idx]);
+    usedTracker[key].push(originalIndex);
+    return available[idx];
+  }
+
+  document.querySelectorAll('.need-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.need;
+      output.classList.remove('visible');
+      requestAnimationFrame(() => {
+        output.textContent = pickMessage(key);
+        output.classList.add('visible');
+      });
+    });
+  });
+}
+
+/* ============================================================
+   SECTION J — SLIDE 7: HIDDEN STARS
+   ============================================================ */
+const HIDDEN_STAR_MESSAGES = [
+  "You've got this.",
+  "Don't forget how strong you are.",
+  "I'm cheering for you.",
+  "I hope today is kinder to you.",
+  "You matter more than you realize.",
+  "Rest is productive too.",
+  "You are not behind in life. You're on your own timeline.",
+  "Someone out there is proud of you right now.",
+  "It's okay to ask for help.",
+  "You've handled hard things before. You can handle this too.",
+  "Your feelings are valid, even the complicated ones.",
+  "You are allowed to outgrow things that used to fit you.",
+  "Today doesn't have to be perfect to be good.",
+  "You bring more light to people's lives than you know.",
+  "Take the deep breath. You've earned it.",
+  "It's okay to move slowly, as long as you keep moving.",
+  "You are stronger than the moment that's testing you.",
+  "You don't have to have all the answers today.",
+  "Whatever you're carrying, you don't have to carry it alone.",
+  "Your effort counts, even when the results are invisible.",
+  "You are worthy of good things, simply because you exist.",
+  "This too shall pass, even if it doesn't feel like it right now.",
+  "You've already survived 100% of your hardest days.",
+  "Someone is glad you're in their life. That's me.",
+  "Keep going. The quiet moments matter just as much as the loud ones."
+];
+
+function initHiddenStars(){
+  const field = document.getElementById('stars-field');
+  const messageEl = document.getElementById('hidden-star-message');
+  const progressEl = document.getElementById('stars-progress');
+  let foundCount = 0;
+  const total = HIDDEN_STAR_MESSAGES.length;
+
+  // deterministic-ish scattered positions using a simple grid + jitter
+  const cols = 5;
+  const rows = Math.ceil(total / cols);
+  HIDDEN_STAR_MESSAGES.forEach((msg, i) => {
+    const star = document.createElement('button');
+    star.className = 'hidden-star';
+    star.type = 'button';
+    star.setAttribute('aria-label', 'Hidden star ' + (i + 1));
+    const col = i % cols;
+    const row = Math.floor(i / cols);
+    const jitterX = (Math.random() - 0.5) * 12;
+    const jitterY = (Math.random() - 0.5) * 14;
+    const leftPct = (col / (cols - 1)) * 88 + 4 + jitterX * 0.2;
+    const topPct = (row / (rows - 1 || 1)) * 82 + 4 + jitterY * 0.2;
+    star.style.left = leftPct + '%';
+    star.style.top = topPct + '%';
+
+    star.addEventListener('click', () => {
+      if (!star.classList.contains('found')){
+        star.classList.add('found');
+        foundCount++;
+        progressEl.textContent = foundCount + ' of ' + total + ' found';
+      }
+      messageEl.classList.remove('visible');
+      requestAnimationFrame(() => {
+        messageEl.textContent = msg;
+        messageEl.classList.add('visible');
+      });
+    });
+    field.appendChild(star);
+  });
+}
+
+/* ============================================================
+   SECTION K — FINAL SLIDE: STAR CONFETTI + REPLAY
+   ============================================================ */
+const confettiCanvas = document.getElementById('confetti-layer');
+const confettiCtx = confettiCanvas.getContext('2d');
+let confettiParticles = [];
+let confettiAnimating = false;
+
+function resizeConfettiCanvas(){
+  confettiCanvas.width = window.innerWidth * devicePixelRatio;
+  confettiCanvas.height = window.innerHeight * devicePixelRatio;
+  confettiCanvas.style.width = window.innerWidth + 'px';
+  confettiCanvas.style.height = window.innerHeight + 'px';
+  confettiCtx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+}
+
+function launchStarConfetti(){
+  resizeConfettiCanvas();
+  confettiParticles = Array.from({ length: 70 }, () => ({
+    x: Math.random() * window.innerWidth,
+    y: -20 - Math.random() * 200,
+    r: Math.random() * 2 + 1.5,
+    vy: Math.random() * 1.5 + 1,
+    vx: (Math.random() - 0.5) * 1.2,
+    rot: Math.random() * Math.PI,
+    vrot: (Math.random() - 0.5) * 0.05,
+    life: 0,
+    maxLife: 260 + Math.random() * 100,
+    hue: Math.random() > 0.5 ? '79,157,255' : '125,107,255'
+  }));
+  if (!confettiAnimating){
+    confettiAnimating = true;
+    animateConfetti();
+  }
+}
+
+function drawStarShape(ctx, x, y, r, rot){
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.beginPath();
+  for (let i = 0; i < 4; i++){
+    ctx.lineTo(0, r);
+    ctx.translate(0, r);
+    ctx.rotate((Math.PI * 2 / 4));
+    ctx.lineTo(0, -r / 2.4);
+    ctx.translate(0, -r / 2.4);
+    ctx.rotate(-(Math.PI * 2 / 4));
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function animateConfetti(){
+  confettiCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  let stillAlive = false;
+  confettiParticles.forEach(p => {
+    p.y += p.vy;
+    p.x += p.vx;
+    p.rot += p.vrot;
+    p.life++;
+    if (p.life < p.maxLife) stillAlive = true;
+    const alpha = Math.max(0, 1 - p.life / p.maxLife);
+    confettiCtx.fillStyle = `rgba(${p.hue},${alpha})`;
+    confettiCtx.shadowColor = `rgba(${p.hue},${alpha})`;
+    confettiCtx.shadowBlur = 8;
+    drawStarShape(confettiCtx, p.x, p.y, p.r * 2.4, p.rot);
+  });
+  confettiCtx.shadowBlur = 0;
+  if (stillAlive){
+    requestAnimationFrame(animateConfetti);
+  } else {
+    confettiAnimating = false;
+    confettiCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  }
+}
+
+function initReplay(){
+  document.getElementById('replay-btn').addEventListener('click', () => {
+    goToSlide(0);
+  });
+}
+
+/* ============================================================
+   SECTION L — MUSIC PLAYER
+   ============================================================ */
+function initMusicPlayer(){
+  const audio = document.getElementById('bg-audio');
+  const toggleBtn = document.getElementById('music-toggle');
+  const muteBtn = document.getElementById('music-mute');
+  const volumeSlider = document.getElementById('volume-slider');
+  const titleEl = document.getElementById('music-title');
+  let isPlaying = false;
+  let isMuted = false;
+
+  // No local audio file provided by default — keep player fully functional/offline,
+  // just informs the user gracefully if nothing is loaded.
+  let hasTrack = !!audio.querySelector('source') || !!audio.src;
+
+  let savedVolume = 60;
+  try {
+    const stored = localStorage.getItem(STORAGE_KEYS.VOLUME);
+    if (stored !== null) savedVolume = parseInt(stored, 10);
+  } catch (e) {}
+  volumeSlider.value = savedVolume;
+  audio.volume = savedVolume / 100;
+
+  toggleBtn.addEventListener('click', () => {
+    if (!hasTrack){
+      titleEl.textContent = 'No track loaded';
+      return;
+    }
+    if (isPlaying){
+      audio.pause();
+      toggleBtn.textContent = '▶';
+      toggleBtn.setAttribute('aria-label', 'Play music');
+    } else {
+      audio.play().catch(() => {});
+      toggleBtn.textContent = '⏸';
+      toggleBtn.setAttribute('aria-label', 'Pause music');
+    }
+    isPlaying = !isPlaying;
+  });
+
+  muteBtn.addEventListener('click', () => {
+    isMuted = !isMuted;
+    audio.muted = isMuted;
+    muteBtn.textContent = isMuted ? '🔇' : '🔊';
+    muteBtn.setAttribute('aria-label', isMuted ? 'Unmute music' : 'Mute music');
+  });
+
+  volumeSlider.addEventListener('input', () => {
+    audio.volume = volumeSlider.value / 100;
+    try { localStorage.setItem(STORAGE_KEYS.VOLUME, volumeSlider.value); } catch (e) {}
+  });
+}
+
+/* ============================================================
+   SECTION M — INIT
+   ============================================================ */
+document.addEventListener('DOMContentLoaded', () => {
+  initBackgroundEffects();
+  initCustomCursor();
+  initRippleEffect();
+  initTiltEffect();
+
+  runLoadingSequence(() => {
+    runIntroSequence();
+  });
+
+  document.getElementById('start-btn').addEventListener('click', () => {
+    document.getElementById('intro-screen').classList.add('hidden');
+    const app = document.getElementById('app');
+    app.classList.add('visible');
+
+    initNavigation();
+    initOpenWhenModals();
+    initNeedSomething();
+    initHiddenStars();
+    initReplay();
+    initMusicPlayer();
+  });
+});
+</script>
+</body>
+</html>
